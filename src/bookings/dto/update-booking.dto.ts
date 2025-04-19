@@ -1,0 +1,11 @@
+/* eslint-disable prettier/prettier */
+import { PartialType } from '@nestjs/mapped-types';
+import { CreateBookingDto } from './create-booking.dto';
+import { IsEnum, IsOptional } from 'class-validator';
+import { BookingStatus } from '@prisma/client';
+
+export class UpdateBookingDto extends PartialType(CreateBookingDto) {
+  @IsEnum(BookingStatus)
+  @IsOptional()
+  status?: BookingStatus;
+}

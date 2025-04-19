@@ -1,0 +1,125 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  name      String
+  email     String   @unique
+  password  String
+  role      Role     @default(RECEPTIONIST)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Room {
+  id          String      @id @default(cuid())
+  number      String      @unique
+  roomTypeId  String
+  roomType    RoomType    @relation(fields: [roomTypeId], references: [id])
+  status      RoomStatus  @default(AVAILABLE)
+  notes       String?
+  bookings    Booking[]
+  roomBlocks  RoomBlock[]
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+}
+
+model RoomType {
+  id          String   @id @default(cuid())
+  name        String
+  description String?
+  capacity    Int
+  baseRateId  String
+  baseRate    Rate     @relation(fields: [baseRateId], references: [id])
+  rooms       Room[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Rate {
+  id          String      @id @default(cuid())
+  name        String
+  basePrice   Float
+  description String?
+  isActive    Boolean     @default(true)
+  roomTypes   RoomType[]
+  seasons     RateSeason[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model RateSeason {
+  id         String   @id @default(cuid())
+  rateId     String
+  rate       Rate     @relation(fields: [rateId], references: [id])
+  startDate  DateTime
+  endDate    DateTime
+  multiplier Float
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Guest {
+  id        String    @id @default(cuid())
+  name      String
+  email     String?
+  phone     String?
+  document  String?
+  bookings  Booking[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Booking {
+  id          String        @id @default(cuid())
+  guestId     String
+  guest       Guest         @relation(fields: [guestId], references: [id])
+  roomId      String
+  room        Room          @relation(fields: [roomId], references: [id])
+  checkIn     DateTime
+  checkOut    DateTime
+  status      BookingStatus @default(PENDING)
+  totalAmount Float
+  balance     Float
+  notes       String?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model RoomBlock {
+  id        String    @id @default(cuid())
+  roomId    String
+  room      Room      @relation(fields: [roomId], references: [id])
+  startDate DateTime
+  endDate   DateTime
+  reason    String
+  createdBy String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+enum Role {
+  ADMIN
+  RECEPTIONIST
+}
+
+enum RoomStatus {
+  AVAILABLE
+  OCCUPIED
+  MAINTENANCE
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}

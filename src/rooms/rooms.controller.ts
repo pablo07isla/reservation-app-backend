@@ -1,0 +1,85 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Patch,
+  Param,
+  Delete,
+  UseGuards,
+  Query,
+} from '@nestjs/common';
+import { RoomsService } from './rooms.service';
+import { CreateRoomDto } from './dto/create-room.dto';
+import { UpdateRoomDto } from './dto/update-room.dto';
+import { BlockRoomDto } from './dto/block-room.dto';
+import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
+import { User } from '../auth/decorators/user.decorator';
+import { JwtPayload } from '../auth/types/auth.types';
+import { Room } from '@prisma/client';
+
+@Controller('rooms')
+export class RoomsController {
+  constructor(private readonly roomsService: RoomsService) {}
+
+  @Post()
+  @UseGuards(JwtAuthGuard)
+  async create(@Body() createRoomDto: CreateRoomDto): Promise<Room> {
+    return this.roomsService.create(createRoomDto);
+  }
+
+  @Get()
+  @UseGuards(JwtAuthGuard)
+  async findAll(): Promise<Room[]> {
+    return this.roomsService.findAll();
+  }
+
+  @Get('availability')
+  @UseGuards(JwtAuthGuard)
+  async checkAvailability(
+    @Query('startDate') startDateStr: string,
+    @Query('endDate') endDateStr: string,
+    @Query('roomTypeId') roomTypeId?: string,
+  ): Promise<Room[]> {
+    const startDate = new Date(startDateStr);
+    const endDate = new Date(endDateStr);
+    return this.roomsService.checkAvailability(startDate, endDate, roomTypeId);
+  }
+
+  @Get(':id')
+  @UseGuards(JwtAuthGuard)
+  async findOne(@Param('id') id: string): Promise<Room> {
+    return this.roomsService.findOne(id);
+  }
+
+  @Patch(':id')
+  @UseGuards(JwtAuthGuard)
+  async update(
+    @Param('id') id: string,
+    @Body() updateRoomDto: UpdateRoomDto,
+  ): Promise<Room> {
+    return this.roomsService.update(id, updateRoomDto);
+  }
+
+  @Delete(':id')
+  @UseGuards(JwtAuthGuard)
+  async remove(@Param('id') id: string): Promise<Room> {
+    return this.roomsService.remove(id);
+  }
+
+  @Post(':id/block')
+  @UseGuards(JwtAuthGuard)
+  async blockRoom(
+    @Param('id') id: string,
+    @Body() blockRoomDto: BlockRoomDto,
+    @User() user: JwtPayload,
+  ): Promise<Room> {
+    return this.roomsService.blockRoom(
+      id,
+      new Date(blockRoomDto.startDate),
+      new Date(blockRoomDto.endDate),
+      blockRoomDto.reason,
+      user.sub,
+    );
+  }
+}
