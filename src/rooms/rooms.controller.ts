@@ -74,12 +74,18 @@ export class RoomsController {
     @Body() blockRoomDto: BlockRoomDto,
     @User() user: JwtPayload,
   ): Promise<Room> {
+    console.log('Usuario autenticado:', user);
+    
+    if (!user || !user.userId) {
+      throw new Error('User not authenticated or missing user ID');
+    }
+    
     return this.roomsService.blockRoom(
       id,
       new Date(blockRoomDto.startDate),
       new Date(blockRoomDto.endDate),
       blockRoomDto.reason,
-      user.sub,
+      user.userId,
     );
   }
 }
