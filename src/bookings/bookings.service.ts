@@ -3,6 +3,7 @@ import {
   Injectable,
   BadRequestException,
   NotFoundException,
+  Logger,
 } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateBookingDto } from './dto/create-booking.dto';
@@ -11,37 +12,73 @@ import { Booking, BookingStatus, Prisma } from '@prisma/client';
 
 @Injectable()
 export class BookingsService {
+  private readonly logger = new Logger(BookingsService.name);
+  
   constructor(private prisma: PrismaService) {}
 
   async create(createBookingDto: CreateBookingDto): Promise<Booking> {
-    await this.checkRoomAvailability(
-      createBookingDto.roomId,
-      new Date(createBookingDto.checkIn),
-      new Date(createBookingDto.checkOut),
-    );
+    this.logger.log(`Creating booking with data: ${JSON.stringify(createBookingDto)}`);
+    
+    try {
+      // Verificar si el huésped existe
+      const guest = await this.prisma.guest.findUnique({
+        where: { id: createBookingDto.guestId },
+      });
+      
+      if (!guest) {
+        this.logger.error(`Guest with ID ${createBookingDto.guestId} not found`);
+        throw new BadRequestException(`Guest with ID ${createBookingDto.guestId} not found`);
+      }
+      
+      // Verificar si la habitación existe
+      const room = await this.prisma.room.findUnique({
+        where: { id: createBookingDto.roomId },
+      });
+      
+      if (!room) {
+        this.logger.error(`Room with ID ${createBookingDto.roomId} not found`);
+        throw new BadRequestException(`Room with ID ${createBookingDto.roomId} not found`);
+      }
 
-    const bookingData: Prisma.BookingCreateInput = {
-      checkIn: new Date(createBookingDto.checkIn),
-      checkOut: new Date(createBookingDto.checkOut),
-      totalAmount: createBookingDto.totalAmount,
-      balance: createBookingDto.balance,
-      notes: createBookingDto.notes,
-      status: BookingStatus.PENDING,
-      guest: {
-        connect: { id: createBookingDto.guestId },
-      },
-      room: {
-        connect: { id: createBookingDto.roomId },
-      },
-    };
+      this.logger.log('Checking room availability...');
+      await this.checkRoomAvailability(
+        createBookingDto.roomId,
+        new Date(createBookingDto.checkIn),
+        new Date(createBookingDto.checkOut),
+      );
+      
+      this.logger.log('Room is available, creating booking...');
+      const bookingData: Prisma.BookingCreateInput = {
+        checkIn: new Date(createBookingDto.checkIn),
+        checkOut: new Date(createBookingDto.checkOut),
+        totalAmount: createBookingDto.totalAmount,
+        balance: createBookingDto.balance,
+        notes: createBookingDto.notes,
+        status: BookingStatus.PENDING,
+        guest: {
+          connect: { id: createBookingDto.guestId },
+        },
+        room: {
+          connect: { id: createBookingDto.roomId },
+        },
+      };
+      
+      this.logger.log(`Final booking data: ${JSON.stringify(bookingData)}`);
 
-    return this.prisma.booking.create({
-      data: bookingData,
-      include: {
-        room: true,
-        guest: true,
-      },
-    });
+      const result = await this.prisma.booking.create({
+        data: bookingData,
+        include: {
+          room: true,
+          guest: true,
+        },
+      });
+      
+      this.logger.log(`Booking created successfully with ID: ${result.id}`);
+      return result;
+    } catch (error) {
+      this.logger.error(`Error creating booking: ${error.message}`, error.stack);
+      throw error;
+    }
   }
 
   async findAll(): Promise<Booking[]> {
