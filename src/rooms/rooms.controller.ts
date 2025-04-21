@@ -16,12 +16,15 @@ import { BlockRoomDto } from './dto/block-room.dto';
 import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { User } from '../auth/decorators/user.decorator';
 import { JwtPayload } from '../auth/types/auth.types';
-import { Room } from '@prisma/client';
+import { Room, RoomType } from '@prisma/client';
+import { CreateRoomTypeDto } from './dto/create-room-type.dto';
+import { UpdateRoomTypeDto } from './dto/update-room-type.dto';
 
 @Controller('rooms')
 export class RoomsController {
   constructor(private readonly roomsService: RoomsService) {}
 
+  // Room endpoints
   @Post()
   @UseGuards(JwtAuthGuard)
   async create(@Body() createRoomDto: CreateRoomDto): Promise<Room> {
@@ -46,6 +49,41 @@ export class RoomsController {
     return this.roomsService.checkAvailability(startDate, endDate, roomTypeId);
   }
 
+  // Room Type endpoints - Movidas antes de las rutas con parámetros
+  @Post('types')
+  @UseGuards(JwtAuthGuard)
+  async createRoomType(@Body() createRoomTypeDto: CreateRoomTypeDto): Promise<RoomType> {
+    return this.roomsService.createRoomType(createRoomTypeDto);
+  }
+
+  @Get('types')
+  @UseGuards(JwtAuthGuard)
+  async findAllRoomTypes(): Promise<RoomType[]> {
+    return this.roomsService.findAllRoomTypes();
+  }
+
+  @Get('types/:id')
+  @UseGuards(JwtAuthGuard)
+  async findOneRoomType(@Param('id') id: string): Promise<RoomType> {
+    return this.roomsService.findOneRoomType(id);
+  }
+
+  @Patch('types/:id')
+  @UseGuards(JwtAuthGuard)
+  async updateRoomType(
+    @Param('id') id: string,
+    @Body() updateRoomTypeDto: UpdateRoomTypeDto,
+  ): Promise<RoomType> {
+    return this.roomsService.updateRoomType(id, updateRoomTypeDto);
+  }
+
+  @Delete('types/:id')
+  @UseGuards(JwtAuthGuard)
+  async removeRoomType(@Param('id') id: string): Promise<RoomType> {
+    return this.roomsService.removeRoomType(id);
+  }
+
+  // Rutas parametrizadas de rooms - Movidas después de las rutas específicas
   @Get(':id')
   @UseGuards(JwtAuthGuard)
   async findOne(@Param('id') id: string): Promise<Room> {

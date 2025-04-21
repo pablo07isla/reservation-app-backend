@@ -2,12 +2,16 @@ import { Injectable, NotFoundException, BadRequestException } from '@nestjs/comm
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateRoomDto } from './dto/create-room.dto';
 import { UpdateRoomDto } from './dto/update-room.dto';
-import { Room, RoomStatus, Prisma } from '@prisma/client';
+import { Room, RoomStatus, Prisma, RoomType } from '@prisma/client';
+import { CreateRoomTypeDto } from './dto/create-room-type.dto';
+import { UpdateRoomTypeDto } from './dto/update-room-type.dto';
+import { BlockRoomDto } from './dto/block-room.dto';
 
 @Injectable()
 export class RoomsService {
   constructor(private prisma: PrismaService) {}
 
+  // Room operations
   async create(createRoomDto: CreateRoomDto): Promise<Room> {
     // Check if room number already exists
     const existingRoom = await this.prisma.room.findUnique({
@@ -256,5 +260,127 @@ export class RoomsService {
     });
 
     return room;
+  }
+
+  // Room Type operations
+  async createRoomType(createRoomTypeDto: CreateRoomTypeDto): Promise<RoomType> {
+    // Check if room type with same name already exists
+    const existingType = await this.prisma.roomType.findFirst({
+      where: { name: createRoomTypeDto.name },
+    });
+
+    if (existingType) {
+      throw new BadRequestException('Room type with this name already exists');
+    }
+
+    // Verify if rate exists
+    const rate = await this.prisma.rate.findUnique({
+      where: { id: createRoomTypeDto.baseRateId },
+    });
+
+    if (!rate) {
+      throw new NotFoundException('Base rate not found');
+    }
+
+    return this.prisma.roomType.create({
+      data: {
+        name: createRoomTypeDto.name,
+        description: createRoomTypeDto.description,
+        capacity: createRoomTypeDto.capacity,
+        baseRateId: createRoomTypeDto.baseRateId,
+      },
+      include: {
+        baseRate: true,
+      },
+    });
+  }
+
+  async findAllRoomTypes(): Promise<RoomType[]> {
+    return this.prisma.roomType.findMany({
+      include: {
+        baseRate: true,
+        rooms: {
+          select: {
+            id: true,
+            number: true,
+            status: true,
+          },
+        },
+      },
+    });
+  }
+
+  async findOneRoomType(id: string): Promise<RoomType> {
+    const roomType = await this.prisma.roomType.findUnique({
+      where: { id },
+      include: {
+        baseRate: true,
+        rooms: true,
+      },
+    });
+
+    if (!roomType) {
+      throw new NotFoundException(`Room type with ID '${id}' not found`);
+    }
+
+    return roomType;
+  }
+
+  async updateRoomType(id: string, updateRoomTypeDto: UpdateRoomTypeDto): Promise<RoomType> {
+    // Check if room type exists
+    await this.findOneRoomType(id);
+
+    // If updating name, check if it's unique
+    if (updateRoomTypeDto.name) {
+      const existingType = await this.prisma.roomType.findFirst({
+        where: {
+          name: updateRoomTypeDto.name,
+          id: { not: id },
+        },
+      });
+
+      if (existingType) {
+        throw new BadRequestException('Room type with this name already exists');
+      }
+    }
+
+    // If updating base rate, verify it exists
+    if (updateRoomTypeDto.baseRateId) {
+      const rate = await this.prisma.rate.findUnique({
+        where: { id: updateRoomTypeDto.baseRateId },
+      });
+
+      if (!rate) {
+        throw new NotFoundException('Base rate not found');
+      }
+    }
+
+    return this.prisma.roomType.update({
+      where: { id },
+      data: updateRoomTypeDto,
+      include: {
+        baseRate: true,
+      },
+    });
+  }
+
+  async removeRoomType(id: string): Promise<RoomType> {
+    // Check if room type exists
+    await this.findOneRoomType(id);
+    
+    // Check if there are rooms using this type
+    const roomsWithType = await this.prisma.room.count({
+      where: { roomTypeId: id },
+    });
+    
+    if (roomsWithType > 0) {
+      throw new BadRequestException(
+        `Cannot delete room type: ${roomsWithType} room(s) are using this type`
+      );
+    }
+
+    return this.prisma.roomType.delete({
+      where: { id },
+    });
   }
 }
