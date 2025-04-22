@@ -2,6 +2,7 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
+import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 async function bootstrap() {
   try {
@@ -19,8 +20,20 @@ async function bootstrap() {
       transform: true,
     }));
 
+    // Configuración de Swagger
+    const config = new DocumentBuilder()
+      .setTitle('Reservation App API')
+      .setDescription('API para la aplicación de gestión de reservas de hotel')
+      .setVersion('1.0')
+      .addBearerAuth()
+      .build();
+    
+    const document = SwaggerModule.createDocument(app, config);
+    SwaggerModule.setup('api/docs', app, document);
+
     await app.listen(process.env.PORT || 3001);
     console.log('Application is running on:', process.env.PORT || 3001);
+    console.log('Swagger documentation available at: http://localhost:' + (process.env.PORT || 3001) + '/api/docs');
   } catch (error) {
     console.error('Error starting the application:', error);
     process.exit(1);

@@ -7,9 +7,18 @@ import { BookingsModule } from './bookings/bookings.module';
 import { RoomsModule } from './rooms/rooms.module';
 import { GuestsModule } from './guests/guests.module';
 import { RatesModule } from './rates/rates.module';
+import { CalendarModule } from './calendar/calendar.module';
 
 @Module({
-  imports: [AuthModule, PrismaModule, BookingsModule, RoomsModule, GuestsModule, RatesModule],
+  imports: [
+    AuthModule, 
+    PrismaModule, 
+    BookingsModule, 
+    RoomsModule, 
+    GuestsModule, 
+    RatesModule,
+    CalendarModule
+  ],
   controllers: [AppController],
   providers: [AppService],
 })
