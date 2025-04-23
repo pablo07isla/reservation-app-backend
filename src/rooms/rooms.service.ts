@@ -133,6 +133,35 @@ export class RoomsService {
       throw new BadRequestException('Cannot delete room with future bookings');
     }
 
+    // Check if room has room blocks
+    const roomBlocks = await this.prisma.roomBlock.findFirst({
+      where: {
+        roomId: id,
+        endDate: {
+          gte: new Date(),
+        },
+      },
+    });
+
+    if (roomBlocks) {
+      throw new BadRequestException('Cannot delete room with active blocks');
+    }
+
+    // Delete related room blocks first (including historical ones)
+    await this.prisma.roomBlock.deleteMany({
+      where: { roomId: id },
+    });
+
+    // Delete historical bookings if needed
+    await this.prisma.booking.deleteMany({
+      where: { 
+        roomId: id,
+        checkOut: {
+          lt: new Date(), // Only delete past bookings
+        }, 
+      },
+    });
+
     return this.prisma.room.delete({
       where: { id },
     });
