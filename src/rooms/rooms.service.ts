@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateRoomDto } from './dto/create-room.dto';
 import { UpdateRoomDto } from './dto/update-room.dto';
@@ -257,6 +257,34 @@ export class RoomsService {
     });
 
     return room;
+  }
+
+  async unblockRoom(blockId: string, userId: string): Promise<{ message: string; room: Room }> {
+    // Verificar que el bloqueo existe
+    const block = await this.prisma.roomBlock.findUnique({
+      where: { id: blockId },
+      include: {
+        room: true,
+      },
+    });
+
+    if (!block) {
+      throw new NotFoundException(`Room block with ID '${blockId}' not found`);
+    }
+
+    // Opcional: Verificar si el usuario tiene permisos para eliminar el bloqueo
+    // Por ejemplo, solo permitir al creador o a un administrador
+    // Esta validación depende de los requisitos específicos de la aplicación
+
+    // Eliminar el bloqueo
+    await this.prisma.roomBlock.delete({
+      where: { id: blockId },
+    });
+
+    return {
+      message: `Block removed successfully`,
+      room: block.room,
+    };
   }
 
   // Room Type operations

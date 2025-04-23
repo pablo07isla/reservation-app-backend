@@ -118,12 +118,36 @@ export class RoomsController {
       throw new Error('User not authenticated or missing user ID');
     }
     
+    // Ajustar las fechas para preservar el día correcto, independiente de la zona horaria
+    const startDate = new Date(`${blockRoomDto.startDate}T00:00:00.000Z`);
+    const endDate = new Date(`${blockRoomDto.endDate}T00:00:00.000Z`);
+    
+    console.log('Fechas de bloqueo:', {
+      startDateInput: blockRoomDto.startDate,
+      endDateInput: blockRoomDto.endDate,
+      startDateParsed: startDate.toISOString(),
+      endDateParsed: endDate.toISOString(),
+    });
+    
     return this.roomsService.blockRoom(
       id,
-      new Date(blockRoomDto.startDate),
-      new Date(blockRoomDto.endDate),
+      startDate,
+      endDate,
       blockRoomDto.reason,
       user.userId,
     );
+  }
+
+  @Delete('blocks/:blockId')
+  @UseGuards(JwtAuthGuard)
+  async unblockRoom(
+    @Param('blockId') blockId: string,
+    @User() user: JwtPayload,
+  ) {
+    if (!user || !user.userId) {
+      throw new Error('User not authenticated or missing user ID');
+    }
+    
+    return this.roomsService.unblockRoom(blockId, user.userId);
   }
 }
