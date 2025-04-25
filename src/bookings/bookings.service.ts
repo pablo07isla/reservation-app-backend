@@ -84,7 +84,11 @@ export class BookingsService {
   async findAll(): Promise<Booking[]> {
     return this.prisma.booking.findMany({
       include: {
-        room: true,
+        room: {
+          include: {
+            roomType: true  // Incluir explícitamente el tipo de habitación
+          }
+        },
         guest: true,
       },
     });
@@ -94,7 +98,11 @@ export class BookingsService {
     const booking = await this.prisma.booking.findUnique({
       where: { id },
       include: {
-        room: true,
+        room: {
+          include: {
+            roomType: true  // Incluir explícitamente el tipo de habitación
+          }
+        },
         guest: true,
       },
     });
@@ -149,7 +157,11 @@ export class BookingsService {
       where: { id },
       data: updateData,
       include: {
-        room: true,
+        room: {
+          include: {
+            roomType: true  // Incluir explícitamente el tipo de habitación
+          }
+        },
         guest: true,
       },
     });
