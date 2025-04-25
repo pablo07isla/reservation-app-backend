@@ -137,21 +137,27 @@ export class BookingsService {
       );
     }
 
+    // Crear una copia del DTO y eliminar roomId y guestId, ya que estos
+    // se manejan a través de las relaciones room y guest
+    const { roomId, guestId, ...otherFields } = updateBookingDto;
+
     const updateData: Prisma.BookingUpdateInput = {
-      ...updateBookingDto,
+      ...otherFields,
       checkIn: updateBookingDto.checkIn
         ? new Date(updateBookingDto.checkIn)
         : undefined,
       checkOut: updateBookingDto.checkOut
         ? new Date(updateBookingDto.checkOut)
         : undefined,
-      guest: updateBookingDto.guestId
-        ? { connect: { id: updateBookingDto.guestId } }
+      guest: guestId
+        ? { connect: { id: guestId } }
         : undefined,
-      room: updateBookingDto.roomId
-        ? { connect: { id: updateBookingDto.roomId } }
+      room: roomId
+        ? { connect: { id: roomId } }
         : undefined,
     };
+
+    this.logger.log(`Updating booking ${id} with data: ${JSON.stringify(updateData)}`);
 
     return this.prisma.booking.update({
       where: { id },
