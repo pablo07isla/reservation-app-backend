@@ -139,6 +139,7 @@ export class RoomsService {
     startDate: Date,
     endDate: Date,
     roomTypeId?: string,
+    guests?: number,
   ): Promise<Room[]> {
     const where: Prisma.RoomWhereInput = {
       status: RoomStatus.AVAILABLE,
@@ -192,16 +193,31 @@ export class RoomsService {
       },
     };
 
+    // Aplicar filtro por tipo de habitación si se proporciona
     if (roomTypeId) {
       where.roomTypeId = roomTypeId;
     }
 
-    return this.prisma.room.findMany({
+    // Obtener todas las habitaciones disponibles
+    const availableRooms = await this.prisma.room.findMany({
       where,
       include: {
-        roomType: true,
+        roomType: {
+          include: {
+            baseRate: true
+          }
+        },
       },
     });
+
+    // Si se especifica número de huéspedes, filtrar por capacidad
+    if (guests && guests > 0) {
+      return availableRooms.filter(room => 
+        room.roomType && room.roomType.capacity >= guests
+      );
+    }
+
+    return availableRooms;
   }
 
   async blockRoom(

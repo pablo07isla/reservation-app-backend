@@ -8,6 +8,7 @@ import {
   Delete,
   UseGuards,
   Query,
+  BadRequestException,
 } from '@nestjs/common';
 import { RoomsService } from './rooms.service';
 import { CreateRoomDto } from './dto/create-room.dto';
@@ -43,10 +44,36 @@ export class RoomsController {
     @Query('startDate') startDateStr: string,
     @Query('endDate') endDateStr: string,
     @Query('roomTypeId') roomTypeId?: string,
+    @Query('guests') guestsStr?: string,
   ): Promise<Room[]> {
-    const startDate = new Date(startDateStr);
-    const endDate = new Date(endDateStr);
-    return this.roomsService.checkAvailability(startDate, endDate, roomTypeId);
+    // Validar y formatear fechas correctamente
+    let startDate: Date;
+    let endDate: Date;
+    
+    try {
+      // Asegurar formato ISO añadiendo la parte de tiempo si no está presente
+      startDate = new Date(startDateStr.includes('T') ? startDateStr : `${startDateStr}T00:00:00.000Z`);
+      endDate = new Date(endDateStr.includes('T') ? endDateStr : `${endDateStr}T00:00:00.000Z`);
+      
+      // Validar que las fechas son válidas
+      if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) {
+        throw new Error('Invalid date format');
+      }
+      
+      console.log('Fechas procesadas:', {
+        startDateInput: startDateStr,
+        endDateInput: endDateStr,
+        startDateParsed: startDate.toISOString(),
+        endDateParsed: endDate.toISOString(),
+      });
+    } catch (error) {
+      throw new BadRequestException(`Invalid date format: ${error.message}`);
+    }
+    
+    // Procesar el parámetro de huéspedes
+    const guests = guestsStr ? parseInt(guestsStr, 10) : undefined;
+    
+    return this.roomsService.checkAvailability(startDate, endDate, roomTypeId, guests);
   }
 
   // Room Type endpoints - Movidas antes de las rutas con parámetros
