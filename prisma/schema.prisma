@@ -69,14 +69,17 @@ model RateSeason {
 }
 
 model Guest {
-  id        String    @id @default(cuid())
-  name      String
-  email     String?
-  phone     String?
-  document  String?
-  bookings  Booking[]
-  createdAt DateTime  @default(now())
-  updatedAt DateTime  @updatedAt
+  id             String    @id @default(cuid())
+  name           String
+  email          String?
+  phone          String?
+  documentType   String?
+  documentNumber String?
+  bookings       Booking[]
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  @@unique([documentType, documentNumber])
 }
 
 model Booking {

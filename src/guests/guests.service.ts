@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { Injectable, NotFoundException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateGuestDto } from './dto/create-guest.dto';
 import { UpdateGuestDto } from './dto/update-guest.dto';
@@ -9,22 +9,26 @@ export class GuestsService {
   constructor(private prisma: PrismaService) {}
 
   async create(createGuestDto: CreateGuestDto): Promise<Guest> {
-    // Combinar documentType y documentNumber en un solo campo 'document' si ambos existen
-    const documentValue = createGuestDto.documentType && createGuestDto.documentNumber
-      ? `${createGuestDto.documentType}: ${createGuestDto.documentNumber}`
-      : createGuestDto.documentNumber || null;
-
     // Crear un objeto de datos que coincida con el esquema de Prisma
     const guestData: Prisma.GuestCreateInput = {
       name: createGuestDto.name,
       email: createGuestDto.email,
       phone: createGuestDto.phone || null,
-      document: documentValue,
+      documentType: createGuestDto.documentType || null,
+      documentNumber: createGuestDto.documentNumber || null,
     };
 
-    return this.prisma.guest.create({
-      data: guestData,
-    });
+    try {
+      return await this.prisma.guest.create({
+        data: guestData,
+      });
+    } catch (error) {
+      // Manejar error de unicidad en la combinación documentType-documentNumber
+      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
+        throw new ConflictException(`Guest with document ${createGuestDto.documentType} ${createGuestDto.documentNumber} already exists`);
+      }
+      throw error;
+    }
   }
 
   async findAll(): Promise<Guest[]> {
@@ -49,14 +53,9 @@ export class GuestsService {
       name: updateGuestDto.name,
       email: updateGuestDto.email,
       phone: updateGuestDto.phone,
+      documentType: updateGuestDto.documentType,
+      documentNumber: updateGuestDto.documentNumber,
     };
-
-    // Combinar documentType y documentNumber en un solo campo si ambos se proporcionan
-    if (updateGuestDto.documentType && updateGuestDto.documentNumber) {
-      updateData.document = `${updateGuestDto.documentType}: ${updateGuestDto.documentNumber}`;
-    } else if (updateGuestDto.documentNumber) {
-      updateData.document = updateGuestDto.documentNumber;
-    }
 
     try {
       return await this.prisma.guest.update({
@@ -64,8 +63,12 @@ export class GuestsService {
         data: updateData,
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
-        throw new NotFoundException(`Guest with ID '${id}' not found`);
+      if (error instanceof Prisma.PrismaClientKnownRequestError) {
+        if (error.code === 'P2025') {
+          throw new NotFoundException(`Guest with ID '${id}' not found`);
+        } else if (error.code === 'P2002') {
+          throw new ConflictException(`Guest with document ${updateGuestDto.documentType} ${updateGuestDto.documentNumber} already exists`);
+        }
       }
       throw error;
     }
