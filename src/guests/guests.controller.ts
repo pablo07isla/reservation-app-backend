@@ -33,6 +33,15 @@ export class GuestsController {
     return this.guestsService.findOne(id);
   }
 
+  // Añadir este nuevo endpoint
+  @Get('document/:documentType/:documentNumber')
+  async findByDocument(
+    @Param('documentType') documentType: string,
+    @Param('documentNumber') documentNumber: string
+  ) {
+    return this.guestsService.findByDocument(documentType, documentNumber);
+  }
+
   @Patch(':id')
   update(@Param('id') id: string, @Body() updateGuestDto: UpdateGuestDto) {
     return this.guestsService.update(id, updateGuestDto);

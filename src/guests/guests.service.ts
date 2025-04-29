@@ -47,6 +47,22 @@ export class GuestsService {
     return guest;
   }
 
+  // Añadir este nuevo método
+  async findByDocument(documentType: string, documentNumber: string): Promise<Guest | null> {
+    if (!documentType || !documentNumber) {
+      return null;
+    }
+    
+    const guest = await this.prisma.guest.findFirst({
+      where: {
+        documentType,
+        documentNumber,
+      },
+    });
+    
+    return guest;
+  }
+
   async update(id: string, updateGuestDto: UpdateGuestDto): Promise<Guest> {
     // Preparar datos de actualización
     const updateData: Prisma.GuestUpdateInput = {
