@@ -2,7 +2,7 @@ import { Injectable, NotFoundException, BadRequestException, Logger } from '@nes
 import { PrismaService } from '../prisma/prisma.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { UpdatePaymentDto } from './dto/update-payment.dto';
-import { Prisma } from '@prisma/client';
+import { Prisma, Payment as PrismaPayment } from '@prisma/client';
 import { Payment } from './types/payment.types';
 
 @Injectable()
@@ -10,6 +10,24 @@ export class PaymentsService {
   private readonly logger = new Logger(PaymentsService.name);
 
   constructor(private prisma: PrismaService) {}
+
+  /**
+   * Converts a Prisma Payment (which may have null values) to our Payment interface (with undefined values)
+   */
+  private mapPrismaPaymentToPayment(prismaPayment: PrismaPayment & { booking?: any }): Payment {
+    return {
+      ...prismaPayment,
+      notes: prismaPayment.notes ?? undefined,
+      createdBy: prismaPayment.createdBy ?? undefined,
+    };
+  }
+
+  /**
+   * Maps an array of Prisma Payment entities to our Payment interface type
+   */
+  private mapPrismaPaymentsToPayments(prismaPayments: (PrismaPayment & { booking?: any })[]): Payment[] {
+    return prismaPayments.map(payment => this.mapPrismaPaymentToPayment(payment));
+  }
 
   /**
    * Crea un nuevo pago y actualiza el balance de la reserva
@@ -38,7 +56,7 @@ export class PaymentsService {
       const newBalance = Math.max(0, booking.balance - createPaymentDto.amount);
 
       // Usar una transacción para garantizar que tanto el pago como la actualización del balance ocurren juntos
-      return await this.prisma.$transaction(async (prisma) => {
+      const result = await this.prisma.$transaction(async (prisma) => {
         // Crear el pago
         const payment = await prisma.payment.create({
           data: {
@@ -58,6 +76,8 @@ export class PaymentsService {
 
         return payment;
       });
+      
+      return this.mapPrismaPaymentToPayment(result);
     } catch (error) {
       this.logger.error(`Error al crear pago: ${error.message}`, error.stack);
       throw new BadRequestException(`Error al crear pago: ${error.message}`);
@@ -68,11 +88,13 @@ export class PaymentsService {
    * Encuentra todos los pagos
    */
   async findAll(): Promise<Payment[]> {
-    return this.prisma.payment.findMany({
+    const payments = await this.prisma.payment.findMany({
       include: {
         booking: true,
       },
     });
+    
+    return this.mapPrismaPaymentsToPayments(payments);
   }
 
   /**
@@ -88,10 +110,12 @@ export class PaymentsService {
       throw new NotFoundException(`Reserva con ID ${bookingId} no encontrada`);
     }
 
-    return this.prisma.payment.findMany({
+    const payments = await this.prisma.payment.findMany({
       where: { bookingId },
       orderBy: { createdAt: 'desc' },
     });
+    
+    return this.mapPrismaPaymentsToPayments(payments);
   }
 
   /**
@@ -109,7 +133,7 @@ export class PaymentsService {
       throw new NotFoundException(`Pago con ID ${id} no encontrado`);
     }
 
-    return payment;
+    return this.mapPrismaPaymentToPayment(payment);
   }
 
   /**
@@ -159,7 +183,7 @@ export class PaymentsService {
     }
 
     try {
-      return await this.prisma.payment.update({
+      const updated = await this.prisma.payment.update({
         where: { id },
         data: {
           amount: updatePaymentDto.amount,
@@ -169,6 +193,8 @@ export class PaymentsService {
           // pero permitimos la posibilidad si es necesario
         },
       });
+      
+      return this.mapPrismaPaymentToPayment(updated);
     } catch (error) {
       this.logger.error(`Error al actualizar pago: ${error.message}`, error.stack);
       throw new BadRequestException(`Error al actualizar pago: ${error.message}`);
@@ -184,7 +210,7 @@ export class PaymentsService {
     
     try {
       // Usar una transacción para garantizar que tanto la eliminación del pago como la actualización del balance ocurren juntos
-      return await this.prisma.$transaction(async (prisma) => {
+      const result = await this.prisma.$transaction(async (prisma) => {
         // Obtener la reserva asociada al pago
         const booking = await prisma.booking.findUnique({
           where: { id: payment.bookingId },
@@ -205,6 +231,8 @@ export class PaymentsService {
           where: { id },
         });
       });
+      
+      return this.mapPrismaPaymentToPayment(result);
     } catch (error) {
       this.logger.error(`Error al eliminar pago: ${error.message}`, error.stack);
       throw new BadRequestException(`Error al eliminar pago: ${error.message}`);
