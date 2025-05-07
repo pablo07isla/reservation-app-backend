@@ -8,6 +8,7 @@ import { RoomsModule } from './rooms/rooms.module';
 import { GuestsModule } from './guests/guests.module';
 import { RatesModule } from './rates/rates.module';
 import { CalendarModule } from './calendar/calendar.module';
+import { PaymentsModule } from './payments/payments.module';
 
 @Module({
   imports: [
@@ -17,7 +18,8 @@ import { CalendarModule } from './calendar/calendar.module';
     RoomsModule, 
     GuestsModule, 
     RatesModule,
-    CalendarModule
+    CalendarModule,
+    PaymentsModule
   ],
   controllers: [AppController],
   providers: [AppService],
