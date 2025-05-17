@@ -9,9 +9,9 @@ import { GuestsModule } from './guests/guests.module';
 import { RatesModule } from './rates/rates.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { PaymentsModule } from './payments/payments.module';
+import { UsersModule } from './users/users.module';
 
-@Module({
-  imports: [
+@Module({  imports: [
     AuthModule, 
     PrismaModule, 
     BookingsModule, 
@@ -19,7 +19,8 @@ import { PaymentsModule } from './payments/payments.module';
     GuestsModule, 
     RatesModule,
     CalendarModule,
-    PaymentsModule
+    PaymentsModule,
+    UsersModule
   ],
   controllers: [AppController],
   providers: [AppService],
