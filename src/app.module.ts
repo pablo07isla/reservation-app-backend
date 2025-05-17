@@ -10,8 +10,16 @@ import { RatesModule } from './rates/rates.module';
 import { CalendarModule } from './calendar/calendar.module';
 import { PaymentsModule } from './payments/payments.module';
 import { UsersModule } from './users/users.module';
+import { UploadModule } from './upload/upload.module';
+import { ServeStaticModule } from '@nestjs/serve-static';
+import { join } from 'path';
 
-@Module({  imports: [
+@Module({
+  imports: [
+    ServeStaticModule.forRoot({
+      rootPath: join(__dirname, '..', 'uploads'),
+      serveRoot: '/uploads',
+    }),
     AuthModule, 
     PrismaModule, 
     BookingsModule, 
@@ -20,7 +28,8 @@ import { UsersModule } from './users/users.module';
     RatesModule,
     CalendarModule,
     PaymentsModule,
-    UsersModule
+    UsersModule,
+    UploadModule
   ],
   controllers: [AppController],
   providers: [AppService],

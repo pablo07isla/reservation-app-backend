@@ -20,6 +20,7 @@ import { JwtPayload } from '../auth/types/auth.types';
 import { Room, RoomType } from '@prisma/client';
 import { CreateRoomTypeDto } from './dto/create-room-type.dto';
 import { UpdateRoomTypeDto } from './dto/update-room-type.dto';
+import { CreateRoomTypePhotoDto } from './dto/create-room-type-photo.dto';
 
 @Controller('rooms')
 export class RoomsController {
@@ -108,6 +109,22 @@ export class RoomsController {
   @UseGuards(JwtAuthGuard)
   async removeRoomType(@Param('id') id: string): Promise<RoomType> {
     return this.roomsService.removeRoomType(id);
+  }
+
+  @Post('types/:id/photos')
+  @UseGuards(JwtAuthGuard)
+  async addRoomTypePhoto(
+    @Param('id') id: string,
+    @Body() createRoomTypePhotoDto: CreateRoomTypePhotoDto,
+  ): Promise<RoomType> {
+    return this.roomsService.addRoomTypePhoto(id, createRoomTypePhotoDto);
+  }
+
+  @Delete('types/photos/:id')
+  @UseGuards(JwtAuthGuard)
+  async removeRoomTypePhoto(@Param('id') id: string): Promise<{ message: string }> {
+    await this.roomsService.removeRoomTypePhoto(id);
+    return { message: 'Photo removed successfully' };
   }
 
   // Rutas parametrizadas de rooms - Movidas después de las rutas específicas

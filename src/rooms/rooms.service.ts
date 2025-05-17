@@ -6,10 +6,15 @@ import { Room, RoomStatus, Prisma, RoomType } from '@prisma/client';
 import { CreateRoomTypeDto } from './dto/create-room-type.dto';
 import { UpdateRoomTypeDto } from './dto/update-room-type.dto';
 import { BlockRoomDto } from './dto/block-room.dto';
+import { CreateRoomTypePhotoDto } from './dto/create-room-type-photo.dto';
+import { UploadService } from '../upload/upload.service';
 
 @Injectable()
 export class RoomsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private uploadService: UploadService,
+  ) {}
 
   // Room operations
   async create(createRoomDto: CreateRoomDto): Promise<Room> {
@@ -302,7 +307,6 @@ export class RoomsService {
       room: block.room,
     };
   }
-
   // Room Type operations
   async createRoomType(createRoomTypeDto: CreateRoomTypeDto): Promise<RoomType> {
     // Check if room type with same name already exists
@@ -329,17 +333,22 @@ export class RoomsService {
         description: createRoomTypeDto.description,
         capacity: createRoomTypeDto.capacity,
         baseRateId: createRoomTypeDto.baseRateId,
+        // Initialize with empty photos array
+        photos: {
+          create: [],
+        },
       },
       include: {
         baseRate: true,
+        photos: true,
       },
     });
   }
-
   async findAllRoomTypes(): Promise<RoomType[]> {
     return this.prisma.roomType.findMany({
       include: {
         baseRate: true,
+        photos: true,
         rooms: {
           select: {
             id: true,
@@ -350,12 +359,12 @@ export class RoomsService {
       },
     });
   }
-
   async findOneRoomType(id: string): Promise<RoomType> {
     const roomType = await this.prisma.roomType.findUnique({
       where: { id },
       include: {
         baseRate: true,
+        photos: true,
         rooms: true,
       },
     });
@@ -369,9 +378,7 @@ export class RoomsService {
 
   async updateRoomType(id: string, updateRoomTypeDto: UpdateRoomTypeDto): Promise<RoomType> {
     // Check if room type exists
-    await this.findOneRoomType(id);
-
-    // If updating name, check if it's unique
+    await this.findOneRoomType(id);    // If updating name, check if it's unique
     if (updateRoomTypeDto.name) {
       const existingType = await this.prisma.roomType.findFirst({
         where: {
@@ -384,23 +391,24 @@ export class RoomsService {
         throw new BadRequestException('Room type with this name already exists');
       }
     }
-
+    
     // If updating base rate, verify it exists
     if (updateRoomTypeDto.baseRateId) {
       const rate = await this.prisma.rate.findUnique({
         where: { id: updateRoomTypeDto.baseRateId },
       });
-
+      
       if (!rate) {
         throw new NotFoundException('Base rate not found');
       }
     }
-
+    
     return this.prisma.roomType.update({
       where: { id },
       data: updateRoomTypeDto,
       include: {
         baseRate: true,
+        photos: true,
       },
     });
   }
@@ -422,6 +430,61 @@ export class RoomsService {
 
     return this.prisma.roomType.delete({
       where: { id },
+    });
+  }
+
+  // Room Type Photos operations
+  async addRoomTypePhoto(
+    roomTypeId: string,
+    createRoomTypePhotoDto: CreateRoomTypePhotoDto,
+  ): Promise<RoomType> {
+    // Check if room type exists
+    await this.findOneRoomType(roomTypeId);
+
+    // Get current photos count
+    const photosCount = await this.prisma.roomTypePhoto.count({
+      where: { roomTypeId },
+    });
+
+    // Verify room type doesn't exceed max photos limit (5)
+    if (photosCount >= 5) {
+      throw new BadRequestException(
+        'Room type already has the maximum number of photos (5)',
+      );
+    }
+
+    // Create the photo
+    await this.prisma.roomTypePhoto.create({
+      data: {
+        roomTypeId,
+        url: createRoomTypePhotoDto.url,
+        position: createRoomTypePhotoDto.position ?? photosCount,
+      },
+    });
+
+    // Return the updated room type with photos
+    return this.findOneRoomType(roomTypeId);
+  }
+  async removeRoomTypePhoto(photoId: string): Promise<void> {
+    const photo = await this.prisma.roomTypePhoto.findUnique({
+      where: { id: photoId },
+    });
+
+    if (!photo) {
+      throw new NotFoundException(`Photo with ID '${photoId}' not found`);
+    }
+
+    // Delete the physical file if it exists
+    try {
+      await this.uploadService.deleteFile(photo.url);
+    } catch (error) {
+      console.error(`Failed to delete file for photo ${photoId}:`, error);
+      // Continue with deletion from database even if file deletion fails
+    }
+
+    // Delete the database record
+    await this.prisma.roomTypePhoto.delete({
+      where: { id: photoId },
     });
   }
 }

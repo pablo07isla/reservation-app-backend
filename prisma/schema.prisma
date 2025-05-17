@@ -34,15 +34,16 @@ model Room {
 }
 
 model RoomType {
-  id          String   @id @default(cuid())
+  id          String          @id @default(cuid())
   name        String
   description String?
   capacity    Int
   baseRateId  String
-  baseRate    Rate     @relation(fields: [baseRateId], references: [id])
+  baseRate    Rate            @relation(fields: [baseRateId], references: [id])
   rooms       Room[]
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  photos      RoomTypePhoto[]
+  createdAt   DateTime        @default(now())
+  updatedAt   DateTime        @updatedAt
 }
 
 model Rate {
@@ -121,6 +122,17 @@ model RoomBlock {
   createdBy String
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
+}
+
+// Photo model for room types
+model RoomTypePhoto {
+  id          String   @id @default(cuid())
+  url         String
+  roomTypeId  String
+  roomType    RoomType @relation(fields: [roomTypeId], references: [id], onDelete: Cascade)
+  position    Int      @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 enum Role {
