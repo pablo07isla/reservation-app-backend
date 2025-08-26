@@ -1,0 +1,97 @@
+{
+  "name": "get_hotel_information",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "51827a32-d0ef-4b0a-97e6-8b6fbca602b5",
+              "name": "text",
+              "value": "={{ $json.content }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "79ec3f02-b1ca-43f9-b308-e0d28d7e2705",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        120,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "get",
+        "documentURL": "1sGd4yM2iYJXvZz5fyoVnCGG4H75VI48_fOVb17IfCL4"
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        -120,
+        0
+      ],
+      "id": "1d2da9e0-784b-475c-822b-0b020714f3fa",
+      "name": "Google Docs",
+      "credentials": {
+        "googleApi": {
+          "id": "8Ccxrk3u1LCJ4Sz4",
+          "name": "Google Service Account account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -300,
+        0
+      ],
+      "id": "5a29f313-71e0-4dec-bb0a-0b7b2e48e74f",
+      "name": "When Executed by Another Workflow"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Google Docs": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Google Docs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "27e57796-bc43-435a-9f09-719688a77b5c",
+  "meta": {
+    "instanceId": "8d6f520f1f75b14af84e993066d5b7c923686b7d303038582cfd349cee1a4483"
+  },
+  "id": "3Ty9P6HmIUyDSX66",
+  "tags": []
+}

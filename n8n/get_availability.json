@@ -1,0 +1,502 @@
+{
+  "name": "get_availability",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -860,
+        -260
+      ],
+      "id": "fe1162bc-79dc-47ec-882e-19fa8f1956d7",
+      "name": "When clicking ‘Test workflow’"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://290d-181-54-0-76.ngrok-free.app/auth/login",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"email\": \"admin@hotel.com\",\n  \"password\": \"admin123\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -120,
+        -120
+      ],
+      "id": "63e35358-3ff9-453f-9038-5f04b00ded1e",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Imprimir la estructura completa para ver qué campos tenemos disponibles\nconsole.log(\"Estructura completa del objeto de entrada:\");\nconsole.log(JSON.stringify($input.item, null, 2));\n\n// Extraer los datos del token desde la entrada\nconst credentials = $input.item.json; // <-- AQUÍ ESTÁ LA CORRECCIÓN\nconst storedToken = credentials.storedToken;\n\n// Buscar el campo de timestamp (probando diferentes nombres comunes)\nlet timestampField = credentials.timestamp || credentials.timestap || credentials.created_at || credentials.date || null;\nconsole.log(`Campo de timestamp encontrado: ${timestampField}`);\n\n// Función auxiliar para manejar fechas de manera segura\nfunction safeGetTimestamp(dateString) {\n  if (!dateString) {\n    return null;\n  }\n  \n  try {\n    // Intentar parsear la fecha\n    const timestamp = new Date(dateString).getTime();\n    \n    // Verificar si es un número válido\n    if (isNaN(timestamp)) {\n      console.log(`Fecha inválida recibida: ${dateString}`);\n      return null;\n    }\n    \n    return timestamp;\n  } catch (error) {\n    console.log(`Error al procesar fecha: ${error.message}`);\n    return null;\n  }\n}\n\n// Convertir el timestamp de manera segura\nconst tokenTimestamp = safeGetTimestamp(timestampField);\nconst currentTime = Date.now();\n\n// Información de diagnóstico\nconsole.log(`Hora actual: ${new Date(currentTime).toLocaleString()}`);\n\n// Verificar si tenemos un timestamp válido\nlet hoursSinceLastToken = 999; // Valor predeterminado alto para forzar renovación\nlet needsRenewal = true;\n\nif (tokenTimestamp !== null) {\n  hoursSinceLastToken = (currentTime - tokenTimestamp) / (1000 * 60 * 60);\n  needsRenewal = hoursSinceLastToken >= 24;\n  \n  console.log(`Fecha del token: ${new Date(tokenTimestamp).toLocaleString()}`);\n  console.log(`Horas desde último token: ${hoursSinceLastToken.toFixed(2)}`);\n} else {\n  console.log('No se pudo determinar el tiempo desde el último token. Se forzará renovación.');\n}\n\nconsole.log(`Necesita renovación: ${needsRenewal}`);\n\n// Retornar los datos necesarios para la siguiente etapa del workflow\nreturn {\n  json: {\n    storedToken,\n    tokenTimestamp,\n    hoursSinceLastToken,\n    needsRenewal,\n    rowNumber: credentials.row_number\n  }\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -480,
+        0
+      ],
+      "id": "249b4252-7836-4a06-acee-73a903ce6d09",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "url": "https://290d-181-54-0-76.ngrok-free.app/rooms/availability",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "startDate",
+              "value": "={{ $json.data[0].startDate }}"
+            },
+            {
+              "name": "endDate",
+              "value": "={{ $json.data[0].endDate }}"
+            },
+            {
+              "name": "guests",
+              "value": "={{ $json.data[0].guests }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.data[1].storedToken }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        -120
+      ],
+      "id": "c1ff1291-ba67-439e-9a46-7255c34e8eaa",
+      "name": "HTTP Request1"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "964a7dda-b7d1-4659-ad21-164a4ed6fa44",
+              "name": "startDate",
+              "value": "={{ $json.query.startDate }}",
+              "type": "string"
+            },
+            {
+              "id": "eb1167a1-364a-4f05-aaf0-91fb4166ad7b",
+              "name": "endDate",
+              "value": "={{ $json.query.endDate }}",
+              "type": "string"
+            },
+            {
+              "id": "0dec8e13-aa85-4e1e-8f4b-4c9ea03fdf41",
+              "name": "guests",
+              "value": "={{ $json.query.guests }}",
+              "type": "string"
+            },
+            {
+              "id": "63199a55-9599-4bc3-8f02-58ca1f2c7373",
+              "name": "roomType",
+              "value": "={{ $json.query.roomTypeId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -120,
+        -300
+      ],
+      "id": "f249418b-51ce-4fbb-abca-64a11f71e9ba",
+      "name": "datosquery"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e761cd11-3bac-4fcb-be23-ad40b29c6735",
+              "name": "access_token",
+              "value": "={{ $json.access_token }}",
+              "type": "string"
+            },
+            {
+              "id": "afd67255-0f9e-40f6-88ab-fda5f7b00426",
+              "name": "timestap",
+              "value": "={{ $now }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        100,
+        -360
+      ],
+      "id": "e74fb650-083a-47f4-bda4-d3b7ed67395b",
+      "name": "Token"
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.1,
+      "position": [
+        380,
+        -120
+      ],
+      "id": "e94a3709-295c-4413-a779-bd1f4be0190d",
+      "name": "Merge"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/13ucTxn4BT5j6khilaH-WJuvJopNP9ybB6EE0buD8XEY/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13ucTxn4BT5j6khilaH-WJuvJopNP9ybB6EE0buD8XEY/edit#gid=0"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "access_token": "={{ $json.access_token }}",
+            "timestap": "={{ $now }}",
+            "row_number": "2"
+          },
+          "matchingColumns": [
+            "row_number"
+          ],
+          "schema": [
+            {
+              "id": "access_token",
+              "displayName": "access_token",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "timestap",
+              "displayName": "timestap",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "row_number",
+              "displayName": "row_number",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "readOnly": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        80,
+        -140
+      ],
+      "id": "43fc8190-c568-4ffb-ac2f-dd7d4a4ad173",
+      "name": "Google Sheets",
+      "credentials": {
+        "googleApi": {
+          "id": "PskjaUoEZaTpiVT7",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        540,
+        -120
+      ],
+      "id": "170de7a1-3c06-40a7-a17b-b5152a483ed0",
+      "name": "Aggregate"
+    },
+    {
+      "parameters": {
+        "authentication": "serviceAccount",
+        "documentId": {
+          "__rl": true,
+          "value": "https://docs.google.com/spreadsheets/d/13ucTxn4BT5j6khilaH-WJuvJopNP9ybB6EE0buD8XEY/edit?gid=0#gid=0",
+          "mode": "url"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "Hoja 1",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/13ucTxn4BT5j6khilaH-WJuvJopNP9ybB6EE0buD8XEY/edit#gid=0"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        -660,
+        0
+      ],
+      "id": "58ffbc4a-0ed5-4bea-8d56-20549264d54f",
+      "name": "Google Sheets1",
+      "credentials": {
+        "googleApi": {
+          "id": "PskjaUoEZaTpiVT7",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "24fdfe8b-7812-4fc4-8345-3a0271516371",
+              "leftValue": "={{ $json.needsRenewal }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "12da87dc-e8ba-4388-8500-76b4ce883f17",
+              "leftValue": "={{ $('Google Sheets1').item.json.storedToken }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notExists",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        -260,
+        0
+      ],
+      "id": "e054d35c-a0ff-476b-a23f-932ef74481aa",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        920,
+        -120
+      ],
+      "id": "6957c5ac-b0e4-4786-9ecd-604843889265",
+      "name": "Aggregate1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Test workflow’": {
+      "main": [
+        [
+          {
+            "node": "datosquery",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Google Sheets1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Google Sheets",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Aggregate1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "datosquery": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Token": {
+      "main": [
+        []
+      ]
+    },
+    "Merge": {
+      "main": [
+        [
+          {
+            "node": "Aggregate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets": {
+      "main": [
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Aggregate": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Sheets1": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Merge",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "c54a2231-b815-4855-88ac-6d17f674748f",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8d6f520f1f75b14af84e993066d5b7c923686b7d303038582cfd349cee1a4483"
+  },
+  "id": "RsHIfWL9xFnekOX4",
+  "tags": []
+}

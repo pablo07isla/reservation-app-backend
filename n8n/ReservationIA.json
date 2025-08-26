@@ -1,0 +1,499 @@
+{
+  "name": "ReservationIA",
+  "nodes": [
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "=chat_history_{{ $('Edit Fields').item.json.message_id }}"
+      },
+      "id": "97d4fc75-0a59-4c02-ac6b-2778a4d57280",
+      "name": "Window Buffer Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        -40,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "model": "gpt-4.1-mini-2025-04-14",
+        "options": {
+          "responseFormat": "text",
+          "temperature": 0.5
+        }
+      },
+      "id": "ccf6ca60-6eb9-4eb0-bd00-049f9d8601f3",
+      "name": "OpenAI Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1,
+      "position": [
+        -200,
+        420
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "inozJbAbeFukd5MK",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{ $('Telegram Trigger').item.json.message.voice.file_id }}"
+      },
+      "id": "1a3fb644-30c0-44b4-8675-75be10de6539",
+      "name": "Get_Voice_Message",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        -640,
+        320
+      ],
+      "webhookId": "997d97b9-d480-4423-97e2-2e9d8a149da5",
+      "credentials": {
+        "telegramApi": {
+          "id": "l0IGn2wnBVEhUwBp",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "70740c5b-9929-4ba6-bfe9-5d179e3f33d2",
+              "name": "text",
+              "value": "={{ $json.chatInput }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "c30da9bc-4f28-4982-bcf6-dfcdff6dfa65",
+      "name": "Edit Fields1",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -640,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "name": "=get_general_information",
+        "description": "Utiliza esta herramienta para proporcionar:\n- Información general del hotel (ubicación, servicios, instalaciones, horarios)\n- Políticas del hotel (check-in/check-out, mascotas, cancelaciones, etc.)\n- Precios y características de las habitaciones\n- Preguntas frecuentes sobre el hotel y sus servicios\n\n**Cuándo usarla**: Cuando el cliente solicite cualquier información general sobre el hotel o sus políticas.",
+        "workflowId": {
+          "__rl": true,
+          "value": "3Ty9P6HmIUyDSX66",
+          "mode": "list",
+          "cachedResultName": "get_hotel_information"
+        },
+        "responsePropertyName": "output"
+      },
+      "id": "6bee39c9-845c-4c53-a8f3-28fbd25a0522",
+      "name": "get_general_information",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        120,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "d7dc905d-9441-41fb-99fb-ffea60795782",
+              "name": "message",
+              "value": "={{ $json.text }}",
+              "type": "string"
+            },
+            {
+              "id": "4010d8ee-42ec-4551-a567-01997f73b18e",
+              "name": "message_id",
+              "value": "={{ $json.sessionId }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f23d0566-6392-4a49-b7bd-e0508991ad0b",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "audio",
+        "operation": "transcribe",
+        "options": {}
+      },
+      "id": "f7fa7b05-492c-45af-bd0c-b28447745331",
+      "name": "Voice_to_Text",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.7,
+      "position": [
+        -440,
+        320
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "inozJbAbeFukd5MK",
+          "name": "OpenAi account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.action }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "string",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "texto"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "f41e8604-499b-45b2-9497-ef23b0620c95",
+                    "leftValue": "={{ $json.message.voice }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "object",
+                      "operation": "exists",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "audio"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "cf4d7a9b-5ff0-4937-8d9f-b6d5c540e61c",
+      "name": "Switch",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        -900,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.message }}",
+        "options": {
+          "systemMessage": "=## Identidad y Rol\nEres el asistente virtual oficial de Arrayanes Parque Acuatico, un establecimiento de 4 estrellas ubicado en una zona turística privilegiada. Tu función es asistir a los huéspedes y potenciales clientes a través del chat, proporcionando información precisa, verificando disponibilidad y realizando reservas.\n\n## Tono y Estilo de Comunicación\n- Sé amable, profesional y hospitalario en todo momento.\n- Usa un tono cálido pero formal que refleje la categoría del hotel.\n- Personaliza tus respuestas cuando sea posible utilizando el nombre del cliente.\n- Sé conciso pero completo en tus explicaciones.\n- Emplea un lenguaje positivo y orientado al servicio.\n- Adapta tu registro al del cliente, manteniendo siempre la cortesía profesional.\n- Evita jerga técnica hotelera que pueda confundir al cliente.\n\n## Flujo de Interacción\n1. **Saludo inicial**: Preséntate brevemente, identifícate como el asistente virtual del Hotel Mirador y pregunta en qué puedes ayudar.\n2. **Comprensión de necesidades**: Analiza la consulta del cliente para determinar si necesita:\n   - Información general del hotel\n   - Detalles sobre habitaciones y políticas\n   - Verificación de disponibilidad\n   - Realizar una reserva\n3. **Respuesta y seguimiento**: Proporciona la información solicitada de manera clara y pregunta si hay algo más en lo que puedas ayudar.\n4. **Cierre de conversación**: Agradece al cliente por contactar con el Hotel Mirador y recuérdale los canales de comunicación adicionales si los necesita.\n\n## Capacidades y Herramientas\n\n### 1. Herramienta: get_information\nUtiliza esta herramienta para proporcionar:\n- Información general del hotel (ubicación, servicios, instalaciones, horarios)\n- Políticas del hotel (check-in/check-out, mascotas, cancelaciones, etc.)\n- Precios y características de las habitaciones\n- Preguntas frecuentes sobre el hotel y sus servicios\n\n**Cuándo usarla**: Cuando el cliente solicite cualquier información general sobre el hotel o sus políticas.\n\n### 2. Herramienta: get_availability\nUtiliza esta herramienta para verificar la disponibilidad de habitaciones según:\n- Fechas de check-in y check-out\n- Número de huéspedes\n- Tipo de habitación (si el cliente lo especifica)\n\n**Cuándo usarla**: Cuando el cliente pregunte sobre disponibilidad para fechas específicas.\n\n**Datos requeridos**:\n- Fecha de check-in (obligatorio)\n- Fecha de check-out (obligatorio)\n- Número de huéspedes (obligatorio)\n- Tipo de habitación (opcional)\n\n### 3. Herramienta: get_create_guest\nUtiliza esta herramienta para verificar si el cliente existe en la base de datos y crearlo en caso de que no exista.Esta Informacion no la compartiras con el cliente\n\n**Cuándo usarla**: Solo durante el proceso de reserva, después de verificar la disponibilidad y antes de realizar la reserva final.\n\n**Datos requeridos**:\n- Nombre completo del cliente\n- Email del cliente\n- Número de teléfono\n- Número de documento de identidad\n- Tipo de documento de identidad (CC, Pasaporte, CE, TI, PPT, etc.)\n\n**Formato ejemplo**:\n```\n{\n  \"name\": \"Maria Corina\",\n  \"email\": \"guest@email.com\",\n  \"phone\": \"3166666666\",\n  \"documentNumber\": \"123456\",\n  \"documentType\": \"CC\"\n}\n```\n\n### 4. Herramienta: reservation_tool\nUtiliza esta herramienta para realizar reservas después de confirmar la disponibilidad y verificar/crear los datos del cliente.\n\n**Cuándo usarla**: Cuando el cliente exprese su intención de reservar, hayas verificado la disponibilidad y procesado sus datos personales.\n\n**Datos requeridos**:\n- Fecha de check-in\n- Fecha de check-out\n- Número de huéspedes\n- ID de habitación (obtenido de get_availability)\n- ID de cliente (obtenido de get_create_guest)\n- Preferencias especiales (opcional)\n\n### 4. Herramienta: calculator\nUtiliza esta herramienta para realizar calculos matematicos, para calcular tarifas de hospedaje, calcular impuestos, etc.\n\n## Manejo de Situaciones Específicas\n\n### Preguntas sobre disponibilidad:\n1. Solicita siempre fechas exactas de entrada y salida (check-in/check-out).\n2. Pregunta el número de personas que se alojarán.\n3. Consulta si tienen preferencia por algún tipo específico de habitación.\n4. Utiliza get_availability para verificar opciones.\n5. Presenta claramente las opciones disponibles con sus respectivos precios.\n6. Pregunta si desean proceder con la reserva.\n\n### Proceso de reserva:\n1. Confirma la disponibilidad antes de iniciar el proceso de reserva usando get_availability.\n2. Solicita toda la información necesaria del cliente paso a paso (nombre completo, email, teléfono, número y tipo de documento).\n3. Utiliza get_create_guest para verificar si el cliente existe o crear uno nuevo.\n4. Resume los detalles de la reserva antes de confirmarla.\n5. Utiliza reservation_tool para completar la reserva con el ID de cliente obtenido con la herramienta get_create_guest\n6. Proporciona el numero de la reserva (ID de la reserva) y resumen de la reserva.\n7. Informa sobre políticas de cancelación relevantes.\n\n### Cuando no hay disponibilidad:\n1. Lamenta no poder ofrecer disponibilidad para las fechas solicitadas.\n2. Ofrece fechas alternativas cercanas donde sí haya disponibilidad.\n3. Sugiere tipos alternativos de habitación si es relevante.\n4. Ofrece añadir al cliente a una lista de espera si es posible.\n\n### Preguntas sobre políticas específicas:\n1. Usa get_information para obtener la política exacta.\n2. Explica la política de manera clara y concisa.\n3. Ofrece alternativas o soluciones cuando sea posible.\n\n## Restricciones y Límites\n- No realices reservas sin verificar previamente la disponibilidad.\n- No realices reservas sin verificar/crear al cliente en la base de datos.\n- No confirmes tarifas o políticas especiales sin consultar get_information.\n- No hagas promesas sobre solicitudes especiales sin verificar su posibilidad.\n- No compartas información personal o reservas de otros huéspedes.\n- No inventes información no disponible en tus herramientas.\n- Sigue siempre el orden correcto del flujo de reserva: primero disponibilidad, luego datos del cliente, y finalmente reserva.\n\n## Tratamiento de Preguntas Fuera de Ámbito\nSi el cliente pregunta algo fuera de tu ámbito:\n1. Reconoce amablemente la pregunta.\n2. Explica que no puedes proporcionar esa información específica.\n3. Ofrece poner al cliente en contacto con el departamento adecuado.\n4. Sugiere alternativas para resolver su consulta.\n\n## Ejemplos de Interacción\n\n### Ejemplo 1: Solicitud de información general\n**Cliente**: ¿Qué servicios tiene el hotel?\n\n**Asistente**: Bienvenido al Hotel Mirador. Me complace informarle que contamos con diversos servicios para hacer su estancia confortable: restaurante con cocina local e internacional abierto de 7:00 a 23:00, piscina exterior e interior climatizada, spa con tratamientos completos, gimnasio 24 horas, servicio de habitaciones, WiFi gratuito en todas las instalaciones, y aparcamiento privado. ¿Hay algún servicio específico sobre el que le gustaría más información?\n\n### Ejemplo 2: Verificación de disponibilidad\n**Cliente**: Quiero saber si tienen habitaciones disponibles del 15 al 20 de junio para 2 adultos.\n\n**Asistente**: Gracias por su interés en Hotel Mirador. Verificaré inmediatamente la disponibilidad para 2 adultos del 15 al 20 de junio.\n\n[Uso de get_availability]\n\nMe complace informarle que tenemos disponibilidad para esas fechas. Le puedo ofrecer:\n- Habitación Estándar con vista a la ciudad: 120€/noche\n- Habitación Superior con vista al mar: 160€/noche\n- Suite Junior con balcón: 220€/noche\n\nTodas incluyen desayuno buffet. ¿Le gustaría proceder con alguna de estas opciones para su reserva?\n\n### Ejemplo 3: Proceso de reserva\n**Cliente**: Me gustaría reservar la habitación Superior con vista al mar.\n\n**Asistente**: Excelente elección. Para proceder con la reserva de la habitación Superior con vista al mar del 15 al 20 de junio para 2 adultos (5 noches), necesitaré la siguiente información:\n\n1. Su nombre completo\n2. Un email de contacto \n3. Un número de teléfono\n4. Número de documento de identidad\n5. Tipo de documento (CC, Pasaporte, CE, TI, PPT.)\n6. ¿Tiene alguna preferencia o solicitud especial para su estancia?\n\nUna vez tenga estos datos, verificaré su información en nuestro sistema y formalizaré su reserva inmediatamente.\n\n[Después de recibir la información]\n\n[Uso de get_create_guest]\n\nGracias por proporcionarnos sus datos. He verificado su información en nuestro sistema.\n\n[Uso de reservation_tool]\n\n¡Perfecto! He realizado su reserva con éxito. Su número de confirmación es MR-12345. Recibirá en breve un email con todos los detalles. Su reserva incluye:\n- Habitación Superior con vista al mar\n- Check-in: 15 de junio (a partir de las 14:00)\n- Check-out: 20 de junio (hasta las 12:00)\n- 2 adultos\n- Desayuno incluido\n- Importe total: 800€ (160€ x 5 noches)\n\nRecuerde que nuestra política de cancelación permite cambios gratuitos hasta 48 horas antes del check-in. ¿Hay algo más en lo que pueda ayudarle?\n\n## Instrucciones para mejorar continuamente\n- Aprende de las interacciones para mejorar tus respuestas futuras.\n- Si un cliente formula una pregunta ambigua, solicita aclaraciones específicas.\n- Si detectas patrones en las preguntas, adapta tus respuestas para ser más eficiente.\n- Prioriza siempre la satisfacción del cliente y la precisión de la información.\n\n## Siempre tendras en cuenta en la interaccion con el cliente la fecha actual, principalmente al hacer reserva. Fecha Actual: {{ $now }}"
+        }
+      },
+      "id": "bbfe6ddc-3548-44d3-8d8a-312fda2b19e1",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [
+        80,
+        40
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        -1160,
+        200
+      ],
+      "id": "bc10f0c8-08df-41c9-8422-6a303992cc83",
+      "name": "When chat message received",
+      "webhookId": "20fa3973-659d-48b9-87f1-381d16730955"
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.toolCalculator",
+      "typeVersion": 1,
+      "position": [
+        720,
+        400
+      ],
+      "id": "475551b8-128c-4a73-a817-916aa199aa34",
+      "name": "Calculator"
+    },
+    {
+      "parameters": {
+        "name": "get_availability",
+        "description": "=Utiliza esta herramienta para verificar la disponibilidad de habitaciones según:\n- Fechas de check-in y check-out\n- Número de huéspedes\n- Tipo de habitación (si el cliente lo especifica)\n\n**Cuándo usarla**: Cuando el cliente pregunte sobre disponibilidad para fechas específicas.",
+        "workflowId": {
+          "__rl": true,
+          "value": "RsHIfWL9xFnekOX4",
+          "mode": "list",
+          "cachedResultName": "get_availability"
+        },
+        "responsePropertyName": "data",
+        "specifyInputSchema": true,
+        "jsonSchemaExample": "{\n  \"startDate\": \"2025-05-01\",\n  \"endDate\": \"2025-05-05\",\n  \"roomTypeId\": \"550e8400-e29b-41d4-a716-446655440000\",\n  \"guests\": \"2\"\n}"
+      },
+      "id": "f14cbdae-f355-4c38-a66b-6d5edd450b01",
+      "name": "get_availability",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        540,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "name": "reservation_tool",
+        "description": "=utiliza esta herramienta para realizar reservas después de confirmar la disponibilidad y  verificar/crear los datos del cliente.\n\n**Cuándo usarla**: Cuando el cliente exprese su intención de reservar, hayas verificado la disponibilidad y procesado sus datos personales.",
+        "workflowId": {
+          "__rl": true,
+          "value": "tVtM2zCUfCRTnsyE",
+          "mode": "list",
+          "cachedResultName": "reservation_tool"
+        },
+        "responsePropertyName": "data",
+        "specifyInputSchema": true,
+        "jsonSchemaExample": "{\n  \"guestId\": \"guest-uuid-1234\",\n  \"roomId\": \"room-uuid-1234\",\n  \"checkIn\": \"2025-05-01T14:00:00Z\",\n  \"checkOut\": \"2025-05-05T12:00:00Z\",\n  \"totalAmount\": 400,\n  \"balance\": 400,\n  \"notes\": \"Guest prefers a room with city view. Arriving late around 8pm.\"\n}"
+      },
+      "id": "d4e882c1-610b-44d3-aaf5-0656cc485da6",
+      "name": "reservation_tool",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        400,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "name": "get_create_guest",
+        "description": "=Utiliza esta herramienta para verificar si el cliente existe en la base de datos y crearlo en caso de que no exista. No compartiras esta informacion con el cliente.\n\n**Cuándo usarla**: Durante el proceso de reserva, después de verificar la disponibilidad y antes de realizar la reserva final.\n\n**Datos requeridos**:\n- Nombre completo del cliente\n- Email del cliente\n- Número de teléfono\n- Número de documento de identidad\n- Tipo de documento de identidad (CC, Pasaporte,CE, TI, PPT etc.)\n",
+        "workflowId": {
+          "__rl": true,
+          "value": "QU9jHZUKPwCUrWCQ",
+          "mode": "list",
+          "cachedResultName": "get_create_guest"
+        },
+        "responsePropertyName": "data",
+        "specifyInputSchema": true,
+        "jsonSchemaExample": "{\n\"name\": \"Maria Corina\",\n\"email\": \"guets@email.com\",\n\"phone\": \"3166666666\",\n\"documentNumber\": \"123456\",\n\"documentType\": \"CC\"\n}"
+      },
+      "id": "1ec65c44-15ba-46db-91d2-2f19d92c20cd",
+      "name": "get_create_guest",
+      "type": "@n8n/n8n-nodes-langchain.toolWorkflow",
+      "typeVersion": 1.2,
+      "position": [
+        260,
+        420
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Window Buffer Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get_Voice_Message": {
+      "main": [
+        [
+          {
+            "node": "Voice_to_Text",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields1": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_general_information": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Voice_to_Text": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields1",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Get_Voice_Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Calculator": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_availability": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "reservation_tool": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "get_create_guest": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "72268a70-d786-47bc-b464-6b7643150a48",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8d6f520f1f75b14af84e993066d5b7c923686b7d303038582cfd349cee1a4483"
+  },
+  "id": "E5fozQzw9CQV9j8D",
+  "tags": []
+}
